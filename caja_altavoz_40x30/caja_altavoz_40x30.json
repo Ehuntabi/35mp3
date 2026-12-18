@@ -1,0 +1,784 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "caja_x",
+    "expression": "66",
+    "comment": "Ancho exterior (eje X). El altavoz va con su lado largo en X.",
+    "favorite": true
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "caja_y",
+    "expression": "56",
+    "comment": "Fondo exterior (eje Y).",
+    "favorite": true
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "caja_z",
+    "expression": "46",
+    "comment": "Alto del cuerpo (el frontal está en z=0; la tapa suma 3 mm).",
+    "favorite": true
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pared",
+    "expression": "3",
+    "comment": "Grosor de las paredes laterales."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bafle",
+    "expression": "5",
+    "comment": "Grosor del frontal (donde se atornilla el altavoz).",
+    "favorite": true
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "radio_ext",
+    "expression": "6",
+    "comment": "Radio de las esquinas verticales exteriores."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tapa_grosor",
+    "expression": "3",
+    "comment": "Grosor de la tapa trasera."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "altavoz_x",
+    "expression": "40",
+    "comment": "Largo exterior del altavoz (eje X)."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "altavoz_y",
+    "expression": "30",
+    "comment": "Ancho exterior del altavoz (eje Y)."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "altavoz_prof",
+    "expression": "13",
+    "comment": "Fondo total del altavoz (para comprobar holgura)."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "apertura_x",
+    "expression": "34",
+    "comment": "Boca para el aro/basket del altavoz, eje X. Deja 3 mm de apoyo al marco por cada lado.",
+    "favorite": true
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "apertura_y",
+    "expression": "27",
+    "comment": "Boca para el aro/basket del altavoz, eje Y. Deja 1,5 mm de apoyo al marco por cada lado.",
+    "favorite": true
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "apertura_r",
+    "expression": "13.4",
+    "comment": "Radio de las esquinas de la boca (forma de óvalo)."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "alt_agujero_x",
+    "expression": "32",
+    "comment": "Distancia entre centros de los 4 agujeros del altavoz en X (lado largo)."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "alt_agujero_y",
+    "expression": "20",
+    "comment": "Distancia entre centros de los 4 agujeros del altavoz en Y (lado corto)."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "alt_piloto_d",
+    "expression": "2.1",
+    "comment": "Taladro piloto para tornillo M2,5 autoperforante."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "alt_piloto_prof",
+    "expression": "8.5",
+    "comment": "Profundidad del piloto del altavoz (bafle + jefe interior)."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "alt_boss_d",
+    "expression": "4.4",
+    "comment": "Diámetro de los jefes interiores; con los agujeros a 32x20 quedan junto a la boca y no deben invadirla."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "alt_boss_largo",
+    "expression": "4",
+    "comment": "Cuánto sobresalen los jefes del altavoz dentro de la caja."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tapa_agujero_x",
+    "expression": "53",
+    "comment": "Distancia entre los tornillos de la tapa en X."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tapa_agujero_y",
+    "expression": "43",
+    "comment": "Distancia entre los tornillos de la tapa en Y."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tapa_piloto_d",
+    "expression": "2.5",
+    "comment": "Taladro piloto para tornillo M3 autoperforante en los postes."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tapa_piloto_prof",
+    "expression": "9",
+    "comment": "Profundidad del piloto de la tapa en los postes."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tapa_poste_d",
+    "expression": "8",
+    "comment": "Diámetro de los postes interiores de la tapa."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tapa_paso_d",
+    "expression": "3.4",
+    "comment": "Paso para tornillo M3 en la tapa."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tapa_avellanado_d",
+    "expression": "6.4",
+    "comment": "Diámetro del avellanado de la cabeza M3."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "cable_y",
+    "expression": "21",
+    "comment": "Posición Y del paso de cable en la tapa."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "cable_d",
+    "expression": "4",
+    "comment": "Diámetro del paso de cable."
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "separacion_tapa",
+    "expression": "0",
+    "comment": "0 = tapa montada; súbelo para ver la vista explosionada (no afecta a la impresión)."
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "perfil_cuerpo"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-caja_x / 2",
+     "-caja_y / 2"
+    ],
+    "p1": [
+     "caja_x / 2",
+     "caja_y / 2"
+    ],
+    "radius": "radio_ext"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "perfil_cuerpo",
+    "distance": "caja_z",
+    "operation": "new",
+    "body_name": "caja",
+    "name": "Cuerpo"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "bafle",
+    "name": "perfil_interior"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-(caja_x / 2 - pared)",
+     "-(caja_y / 2 - pared)"
+    ],
+    "p1": [
+     "caja_x / 2 - pared",
+     "caja_y / 2 - pared"
+    ],
+    "radius": "radio_ext - pared"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "perfil_interior",
+    "distance": "caja_z - bafle + 1",
+    "operation": "cut",
+    "targets": [
+     "caja"
+    ],
+    "name": "Hueco_interior"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "perfil_boca"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-apertura_x / 2",
+     "-apertura_y / 2"
+    ],
+    "p1": [
+     "apertura_x / 2",
+     "apertura_y / 2"
+    ],
+    "radius": "apertura_r"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "perfil_boca",
+    "distance": "bafle + 2",
+    "operation": "cut",
+    "targets": [
+     "caja"
+    ],
+    "name": "Boca_altavoz"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     "1*alt_agujero_x / 2",
+     "1*alt_agujero_y / 2",
+     "bafle - 0.5"
+    ],
+    "diameter": "alt_boss_d",
+    "height": "alt_boss_largo + 0.5",
+    "operation": "join",
+    "targets": [
+     "caja"
+    ],
+    "name": "Jefe_altavoz_x+_y+"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     "1*alt_agujero_x / 2",
+     "-alt_agujero_y / 2",
+     "bafle - 0.5"
+    ],
+    "diameter": "alt_boss_d",
+    "height": "alt_boss_largo + 0.5",
+    "operation": "join",
+    "targets": [
+     "caja"
+    ],
+    "name": "Jefe_altavoz_x+_y-"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     "-alt_agujero_x / 2",
+     "1*alt_agujero_y / 2",
+     "bafle - 0.5"
+    ],
+    "diameter": "alt_boss_d",
+    "height": "alt_boss_largo + 0.5",
+    "operation": "join",
+    "targets": [
+     "caja"
+    ],
+    "name": "Jefe_altavoz_x-_y+"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     "-alt_agujero_x / 2",
+     "-alt_agujero_y / 2",
+     "bafle - 0.5"
+    ],
+    "diameter": "alt_boss_d",
+    "height": "alt_boss_largo + 0.5",
+    "operation": "join",
+    "targets": [
+     "caja"
+    ],
+    "name": "Jefe_altavoz_x-_y-"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     "1*tapa_agujero_x / 2",
+     "1*tapa_agujero_y / 2",
+     "bafle - 0.5"
+    ],
+    "diameter": "tapa_poste_d",
+    "height": "caja_z - bafle + 0.5",
+    "operation": "join",
+    "targets": [
+     "caja"
+    ],
+    "name": "Poste_tapa_x+_y+"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     "1*tapa_agujero_x / 2",
+     "-tapa_agujero_y / 2",
+     "bafle - 0.5"
+    ],
+    "diameter": "tapa_poste_d",
+    "height": "caja_z - bafle + 0.5",
+    "operation": "join",
+    "targets": [
+     "caja"
+    ],
+    "name": "Poste_tapa_x+_y-"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     "-tapa_agujero_x / 2",
+     "1*tapa_agujero_y / 2",
+     "bafle - 0.5"
+    ],
+    "diameter": "tapa_poste_d",
+    "height": "caja_z - bafle + 0.5",
+    "operation": "join",
+    "targets": [
+     "caja"
+    ],
+    "name": "Poste_tapa_x-_y+"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     "-tapa_agujero_x / 2",
+     "-tapa_agujero_y / 2",
+     "bafle - 0.5"
+    ],
+    "diameter": "tapa_poste_d",
+    "height": "caja_z - bafle + 0.5",
+    "operation": "join",
+    "targets": [
+     "caja"
+    ],
+    "name": "Poste_tapa_x-_y-"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     "1*alt_agujero_x / 2",
+     "1*alt_agujero_y / 2",
+     0
+    ],
+    "diameter": "alt_piloto_d",
+    "depth": "alt_piloto_prof",
+    "targets": [
+     "caja"
+    ],
+    "name": "Piloto_altavoz_x+_y+"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     "1*alt_agujero_x / 2",
+     "-alt_agujero_y / 2",
+     0
+    ],
+    "diameter": "alt_piloto_d",
+    "depth": "alt_piloto_prof",
+    "targets": [
+     "caja"
+    ],
+    "name": "Piloto_altavoz_x+_y-"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     "-alt_agujero_x / 2",
+     "1*alt_agujero_y / 2",
+     0
+    ],
+    "diameter": "alt_piloto_d",
+    "depth": "alt_piloto_prof",
+    "targets": [
+     "caja"
+    ],
+    "name": "Piloto_altavoz_x-_y+"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     "-alt_agujero_x / 2",
+     "-alt_agujero_y / 2",
+     0
+    ],
+    "diameter": "alt_piloto_d",
+    "depth": "alt_piloto_prof",
+    "targets": [
+     "caja"
+    ],
+    "name": "Piloto_altavoz_x-_y-"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     "1*tapa_agujero_x / 2",
+     "1*tapa_agujero_y / 2",
+     "caja_z"
+    ],
+    "diameter": "tapa_piloto_d",
+    "depth": "tapa_piloto_prof",
+    "targets": [
+     "caja"
+    ],
+    "name": "Piloto_tapa_x+_y+"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     "1*tapa_agujero_x / 2",
+     "-tapa_agujero_y / 2",
+     "caja_z"
+    ],
+    "diameter": "tapa_piloto_d",
+    "depth": "tapa_piloto_prof",
+    "targets": [
+     "caja"
+    ],
+    "name": "Piloto_tapa_x+_y-"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     "-tapa_agujero_x / 2",
+     "1*tapa_agujero_y / 2",
+     "caja_z"
+    ],
+    "diameter": "tapa_piloto_d",
+    "depth": "tapa_piloto_prof",
+    "targets": [
+     "caja"
+    ],
+    "name": "Piloto_tapa_x-_y+"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     "-tapa_agujero_x / 2",
+     "-tapa_agujero_y / 2",
+     "caja_z"
+    ],
+    "diameter": "tapa_piloto_d",
+    "depth": "tapa_piloto_prof",
+    "targets": [
+     "caja"
+    ],
+    "name": "Piloto_tapa_x-_y-"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "caja_z + separacion_tapa",
+    "name": "perfil_tapa"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-caja_x / 2",
+     "-caja_y / 2"
+    ],
+    "p1": [
+     "caja_x / 2",
+     "caja_y / 2"
+    ],
+    "radius": "radio_ext"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "perfil_tapa",
+    "distance": "tapa_grosor",
+    "operation": "new",
+    "body_name": "tapa",
+    "name": "Tapa"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     "1*tapa_agujero_x / 2",
+     "1*tapa_agujero_y / 2",
+     "caja_z + separacion_tapa + tapa_grosor"
+    ],
+    "diameter": "tapa_paso_d",
+    "depth": "tapa_grosor",
+    "type": "countersink",
+    "cs_diameter": "tapa_avellanado_d",
+    "cs_angle": 90,
+    "targets": [
+     "tapa"
+    ],
+    "name": "Agujero_tapa_x+_y+"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     "1*tapa_agujero_x / 2",
+     "-tapa_agujero_y / 2",
+     "caja_z + separacion_tapa + tapa_grosor"
+    ],
+    "diameter": "tapa_paso_d",
+    "depth": "tapa_grosor",
+    "type": "countersink",
+    "cs_diameter": "tapa_avellanado_d",
+    "cs_angle": 90,
+    "targets": [
+     "tapa"
+    ],
+    "name": "Agujero_tapa_x+_y-"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     "-tapa_agujero_x / 2",
+     "1*tapa_agujero_y / 2",
+     "caja_z + separacion_tapa + tapa_grosor"
+    ],
+    "diameter": "tapa_paso_d",
+    "depth": "tapa_grosor",
+    "type": "countersink",
+    "cs_diameter": "tapa_avellanado_d",
+    "cs_angle": 90,
+    "targets": [
+     "tapa"
+    ],
+    "name": "Agujero_tapa_x-_y+"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     "-tapa_agujero_x / 2",
+     "-tapa_agujero_y / 2",
+     "caja_z + separacion_tapa + tapa_grosor"
+    ],
+    "diameter": "tapa_paso_d",
+    "depth": "tapa_grosor",
+    "type": "countersink",
+    "cs_diameter": "tapa_avellanado_d",
+    "cs_angle": 90,
+    "targets": [
+     "tapa"
+    ],
+    "name": "Agujero_tapa_x-_y-"
+   }
+  },
+  {
+   "command": "solid.hole",
+   "params": {
+    "position": [
+     0,
+     "cable_y",
+     "caja_z + separacion_tapa + tapa_grosor"
+    ],
+    "diameter": "cable_d",
+    "depth": "tapa_grosor",
+    "targets": [
+     "tapa"
+    ],
+    "name": "Paso_cable"
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "caja",
+    "point": [
+     0,
+     22,
+     0
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "tapa",
+    "point": [
+     0,
+     0,
+     46
+    ]
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "caja"
+    ],
+    "color": "#3f4852"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "tapa"
+    ],
+    "color": "#c98736"
+   }
+  }
+ ]
+}

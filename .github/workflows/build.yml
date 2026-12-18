@@ -1,0 +1,33 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0   # la version se saca de los tags
+
+      - name: esp-idf build (ESP-IDF 5.5.6, esp32s3)
+        uses: espressif/esp-idf-ci-action@9d38657f3d789ca759b2b37aaf5ceffbc42c4f0d # v1
+        with:
+          esp_idf_version: v5.5.6
+          target: esp32s3
+          path: '.'
+          command: idf.py build
+
+      - name: Pruebas de host (ID3, aleatorio, loudnorm y Helix)
+        run: bash test/host_tests.sh
+
+      - name: Simulador de UI (LVGL en el PC)
+        run: |
+          python3 -m pip install --quiet pillow
+          bash test/preview/build_preview.sh

@@ -1,0 +1,62 @@
+# === ESP-IDF build ===
+/build/
+/bootloader/
+/bootloader-prefix/
+/CMakeFiles/
+/CMakeCache.txt
+/build.ninja
+/cmake_install.cmake
+/compile_commands.json
+/project_description.json
+/.python_env/
+/managed_components
+/gdbinit
+
+# === ESP-IDF auto-generated args ===
+/app-flash_args
+/bootloader-flash_args
+/flash_app_args
+/flash_args
+/flash_args.in
+/flash_bootloader_args
+/flash_project_args
+/flasher_args.json
+/partition-table-flash_args
+/kconfigs.in
+/kconfig.projbuild.in
+/otadata-flash_args
+ldgen*
+kconfig*
+
+# === Secretos locales (Fase 1: SSID/password del AP de la P4) ===
+main/wifi_credentials.h
+
+# === SDK config ===
+/sdkconfig.old
+
+# === VSCode ===
+.vscode/
+/*.code-workspace
+
+# === Logs, temps, editor backups ===
+*.log
+*.tmp
+*~
+*.bak
+*.swp
+*.swo
+*.swn
+
+# === macOS / Windows system files ===
+.DS_Store
+Thumbs.db
+
+# Descargas del fabricante (van a documentacion/, no al repo). Ver docs/MATERIAL_FABRICANTE.md
+docs/Guition*/
+
+# Bytecode de los ayudantes de los tests (test/extrae_cuerpo.py)
+__pycache__/
+*.pyc
+
+# Cerrojos de SolidCraft/editor
+.~*.lock

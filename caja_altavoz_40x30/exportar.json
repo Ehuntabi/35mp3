@@ -1,0 +1,22 @@
+{
+ "commands": [
+  {
+   "command": "file.export",
+   "params": {
+    "path": "caja_cuerpo.stl",
+    "bodies": ["caja"],
+    "lay_on_print_faces": true,
+    "quality": "fine"
+   }
+  },
+  {
+   "command": "file.export",
+   "params": {
+    "path": "caja_tapa.stl",
+    "bodies": ["tapa"],
+    "lay_on_print_faces": true,
+    "quality": "fine"
+   }
+  }
+ ]
+}
