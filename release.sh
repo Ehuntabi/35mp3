@@ -103,9 +103,14 @@ if [ "$EMB" != "$TAG" ]; then
 fi
 
 # Imagen completa para grabar desde 0x0 (bootloader + tabla + app).
-cd build
-python3 -m esptool --chip esp32s3 merge_bin -o "35mp3-$TAG.bin" @flash_args
-cd ..
+# merge_bin no acepta --flash_size detect (flash_args lo trae del build);
+# se sustituye por 16MB, que es el modulo real (ESP32-S3-WROOM-1 N16R8).
+sed 's/--flash_size detect/--flash_size 16MB/' build/flash_args > /tmp/35mp3_flash_args_merge
+if ! ( cd build && python3 -m esptool --chip esp32s3 merge_bin -o "35mp3-$TAG.bin" @/tmp/35mp3_flash_args_merge ); then
+    echo "ERROR: fallo merge_bin; borro el tag $TAG (no publicado)" >&2
+    git tag -d "$TAG" >/dev/null
+    exit 1
+fi
 OUT_BUILD="build/35mp3-$TAG.bin"
 echo "[ok] imagen completa: $OUT_BUILD"
 
