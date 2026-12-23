@@ -12,11 +12,11 @@ BLE el audio que le manda una app Android propia (en `android/`).
 
 > **Estado:** la v1.0.0 (reproductor MP3 desde SD) está probada en la placa
 > (ESP32-S3 con 8 MB PSRAM, pantalla, splash, I2S, SD y reproducción). La
-> v1.1.0 añade el receptor BLE de audio y la app Android emisora: **compila,
-> pasan las pruebas de host y el simulador de UI**, pero **el modo BLE todavía
-> no se ha probado en la placa ni con un móvil real** (no había ninguno
-> conectado al prepararlo). Las capturas son del simulador de UI (mismo código
-> LVGL que la placa, con datos de ejemplo), no fotos de hardware real.
+> **v1.1.1** añade el receptor BLE de audio y la app Android emisora: probado
+> en la placa con un móvil real (80 s seguidos de streaming con 0 underruns y
+> 0 descartes en el 35mp3, anillo estable en ~20 KB y `heap_int≈49 KB`). Las
+> capturas son del simulador de UI (mismo código LVGL que la placa, con datos
+> de ejemplo), no fotos de hardware real.
 
 ## Qué hace
 
@@ -100,13 +100,17 @@ BLE el audio que le manda una app Android propia (en `android/`).
   con normalidad.
 - **Ajustes en NVS**: volumen, aleatorio, repetición y FADE se recuerdan tras
   reiniciar.
-- **Streaming de audio desde el móvil por BLE (v1.1.0)**: una app Android
+- **Streaming de audio desde el móvil por BLE (v1.1.1)**: una app Android
   propia (código en `android/`, se instala aparte) captura el audio de otras
   apps con `MediaProjection` (Android 10 o superior), lo mezcla a mono, lo
   codifica en **IMA ADPCM 44,1 kHz (~176 kbps)** y lo manda por BLE GATT. El
   35mp3 entra en modo **EN DIRECTO**: pausa la SD (no la cierra) y saca el
   audio del móvil por el mismo altavoz; al parar o si se corta el enlace
-  vuelve a la pista en pausa, sin reanudarla sola. Los botones de
+  vuelve a la pista en pausa, sin reanudarla sola. Antes de empezar a sonar
+  hace una **precarga de 24 KB (~1,1 s)** en el anillo para que el DMA no vaya
+  al ritmo justo de los paquetes BLE; sin ella el jitter del móvil vaciaba el
+  DMA y el audio se entrecortaba. Cada 2 s escribe por el log
+  `salida frames/s, rx B/s, anillo, drop, underruns`. Los botones de
   play/pausa, siguiente y anterior de la pantalla mandan teclas multimedia al
   móvil; el volumen es el del 35mp3. El audio del móvil se silencia en el
   propio móvil mientras dura la transmisión (opción desactivable en la app).
@@ -259,8 +263,9 @@ Límites honestos del streaming:
   normal del sistema.
 - Sonido **mono** (el altavoz ya es mono), ADPCM de 4 bits, 44,1 kHz (la app
   usa 44,1 kHz; el receptor admite también 48 kHz). Latencia aproximada
-  **0,3-0,5 s** por los búferes (captura, BLE e I2S), suficiente para música
-  pero apreciable si se ve vídeo en el móvil a la vez.
+  **1,4-1,6 s**: ~0,3-0,5 s de captura/BLE/I2S y ~1,1 s de la precarga del
+  anillo. Para música no importa; si se ve vídeo en el móvil a la vez, el
+  desfase se nota.
 - Solo hay **una conexión** y el GATT va **sin emparejar ni cifrar**: cualquier
   móvil cercano con una app compatible podría mandar audio. No lo uses como
   altavoz público; apaga el 35mp3 o aléjalo si te preocupa.
