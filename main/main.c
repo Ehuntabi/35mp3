@@ -27,6 +27,7 @@
 #include "player.h"
 #include "cover_art.h"
 #include "library.h"
+#include "ble_stream.h"
 #include "ui/ui.h"
 
 static const char *TAG = "35MP3";
@@ -108,6 +109,10 @@ void app_main(void)
     if (err != ESP_OK) ESP_LOGE(TAG, "player_init: %s", esp_err_to_name(err));
 
     cover_art_init();
+    err = ble_stream_init();
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "ble_stream_init: %s", esp_err_to_name(err));
+    }
     ui_init(&prefs);
 
     /* Pantalla de arranque con la furgoneta y ambiente musical. El montaje de

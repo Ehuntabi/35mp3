@@ -13,6 +13,9 @@
 #include "loudnorm.h"
 #include "cover_art.h"
 #include "ui/ui.h"
+#include "ble_stream.h"
+#include "ble_proto.h"
+#include "adpcm.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
 #include "esp_random.h"
@@ -30,7 +33,7 @@ static const char *TAG = "PLAYER";
 
 /* Cada lector de SD tiene su propio anillo. Durante el crossfade conviven dos
  * pistas: la que sale y la que entra. */
-#define STREAM_RING_SIZE   32768U   /* potencia de 2; en RAM interna */
+#define STREAM_RING_SIZE   32768U   /* potencia de 2; en PSRAM (v1.1) */
 #define STREAM_RING_MASK   (STREAM_RING_SIZE - 1U)
 #define STREAM_CMD_QUEUE_LEN 4
 #define STREAM_IO_CHUNK    16384U
@@ -119,6 +122,8 @@ typedef enum {
     CMD_PREV,
     CMD_SEEK,
     CMD_STOP,
+    CMD_STREAM_START,
+    CMD_STREAM_STOP,
 } player_cmd_type_t;
 
 typedef struct {
@@ -179,6 +184,15 @@ static void do_seek(uint32_t target_ms);
 static bool voice_at_end(const voice_t *v);
 static bool stream_ctl(int id, uint8_t type, const char *path, uint32_t start, uint32_t end);
 static void handle_track_end(void);
+static void stream_enter(uint32_t rate);
+static void stream_exit(bool notify);
+static void stream_step(void);
+
+/* Streaming BLE: estado del decodificador y buffer PCM (solo tarea player). */
+static adpcm_dec_t s_adpcm;
+static int16_t s_stream_pcm[ADPCM_MAX_FRAMES_PER_BYTES(BLE_AUDIO_CHUNK)];
+static int64_t s_stream_enter_us;
+static _Atomic bool s_stream_stop_req;
 
 /* ───────────────────────── utilidades ───────────────────────── */
 
@@ -237,6 +251,7 @@ static void status_set_track(const mp3_meta_t *m, const char *path, int index)
     s_status.track_num = m->track_num;
     s_status.track_total = m->track_total;
     s_status.level = 0;
+    s_status.stream_rate = 0;
     s_status.cover_gen = gen;
     copy_field(s_status.path, sizeof(s_status.path), path);
     copy_field(s_status.title, sizeof(s_status.title), title);
@@ -1365,6 +1380,7 @@ static void stop_internal(bool keep_track_info)
     status_lock();
     s_status.state = PLAYER_STOPPED;
     s_status.level = 0;
+    s_status.stream_rate = 0;
     if (!keep_track_info) {
         s_status.has_track = false;
         s_status.elapsed_ms = 0;
@@ -1520,14 +1536,127 @@ static void handle_track_end(void)
     open_track(next, true);
 }
 
+/* ───────────────────────── streaming BLE ───────────────────────── */
+
+static void stream_enter(uint32_t rate)
+{
+    /* Si había crossfade en marcha o preparado, se resuelve antes de pausar
+     * la SD para no dejar estado a medias al volver. */
+    if (s_xfade_active) {
+        if (s_secondary >= 0) promote_secondary(false);
+        else {
+            s_xfade_active = false;
+            s_xfade_fade_only = false;
+        }
+    } else if (s_prep_active) {
+        cancel_prep(true);
+    }
+    ble_stream_reset();
+    adpcm_dec_init(&s_adpcm);
+    s_stream_enter_us = esp_timer_get_time();
+    esp_err_t perr = audio_prepare(rate);
+    if (perr != ESP_OK) {
+        ESP_LOGE(TAG, "stream BLE: no pude preparar I2S a %lu Hz (%s)",
+                 (unsigned long)rate, esp_err_to_name(perr));
+        return;
+    }
+    atomic_store(&s_stream_stop_req, false);
+    s_state = PLAYER_STREAMING;
+    ble_stream_set_streaming(true);
+    status_lock();
+    s_status.state = PLAYER_STREAMING;
+    s_status.stream_rate = rate;
+    s_status.level = 0;
+    status_unlock();
+    ESP_LOGI(TAG, "stream BLE: inicio %lu Hz", (unsigned long)rate);
+    ble_stream_notify_started(rate);
+}
+
+static void stream_exit(bool notify)
+{
+    if (s_state != PLAYER_STREAMING) return;
+    ble_stream_set_streaming(false);
+    ble_stream_reset();
+    esp_err_t perr = audio_prepare(s_out_rate);
+    if (perr != ESP_OK) {
+        ESP_LOGW(TAG, "stream BLE: no pude restaurar I2S (%s)", esp_err_to_name(perr));
+    }
+    audio_flush();
+    bool voice_ok = s_voice[s_primary].open && s_voice[s_primary].dec != NULL;
+    s_state = voice_ok ? PLAYER_PAUSED : PLAYER_STOPPED;
+    atomic_store(&s_stream_stop_req, false);
+    status_lock();
+    s_status.state = s_state;
+    s_status.stream_rate = 0;
+    s_status.level = 0;
+    status_unlock();
+    ESP_LOGI(TAG, "stream BLE: fin (vuelvo a %s)",
+             s_state == PLAYER_PAUSED ? "pausa" : "detenido");
+    if (notify) ble_stream_notify_stopped();
+}
+
+static void stream_step(void)
+{
+    uint8_t in[BLE_AUDIO_CHUNK];
+    size_t got = ble_stream_read(in, sizeof(in));
+    if (got == 0) {
+        int64_t now = esp_timer_get_time();
+        int64_t last = ble_stream_last_write_us();
+        if (last < s_stream_enter_us) last = s_stream_enter_us;
+        if (now - last > 3000000LL) {
+            ESP_LOGW(TAG, "stream BLE: 3 s sin datos, corto");
+            stream_exit(true);
+            return;
+        }
+        vTaskDelay(pdMS_TO_TICKS(2));
+        return;
+    }
+    int frames = adpcm_dec_feed(&s_adpcm, in, got, s_stream_pcm,
+                                (int)(sizeof(s_stream_pcm) / sizeof(s_stream_pcm[0])));
+    if (frames <= 0) return;
+    uint8_t level = 0;
+    esp_err_t err = audio_output_mono(s_stream_pcm, frames, &level);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "stream BLE: fallo I2S (%s), corto", esp_err_to_name(err));
+        stream_exit(true);
+        return;
+    }
+    status_lock();
+    s_status.level = level;
+    status_unlock();
+}
+
 static void handle_command(const player_cmd_t *cmd)
 {
+    if (s_state == PLAYER_STREAMING) {
+        if (cmd->type == CMD_STREAM_START) {
+            stream_enter(cmd->arg);
+            return;
+        }
+        if (cmd->type == CMD_STREAM_STOP) {
+            stream_exit(true);
+            return;
+        }
+        if (cmd->type == CMD_SEEK) return; /* no hay pista SD que mover */
+        /* Cualquier otra orden (elegir pista, play de la SD...) deja el
+         * streaming y sigue con la SD. */
+        stream_exit(true);
+    }
     switch (cmd->type) {
     case CMD_TOGGLE:
         if (s_state == PLAYER_PLAYING) {
             set_state(PLAYER_PAUSED);
         } else if (s_state == PLAYER_PAUSED) {
-            set_state(PLAYER_PLAYING);
+            if (s_voice[s_primary].open && s_voice[s_primary].dec != NULL) {
+                set_state(PLAYER_PLAYING);
+            } else {
+                /* La pista quedó sin voces abiertas (stop/error): reabrir. */
+                int count = queue_count_internal();
+                if (count <= 0) break;
+                int idx = current_index();
+                if (idx < 0 || idx >= count) idx = 0;
+                open_track(idx, true);
+            }
         } else {
             int count = queue_count_internal();
             if (count <= 0) break;
@@ -1579,6 +1708,12 @@ static void handle_command(const player_cmd_t *cmd)
         resolve_for_command();
         stop_internal(true);
         break;
+    case CMD_STREAM_START:
+        stream_enter(cmd->arg);
+        break;
+    case CMD_STREAM_STOP:
+        stream_exit(true);
+        break;
     default:
         break;
     }
@@ -1590,6 +1725,19 @@ static void player_task(void *arg)
 {
     (void)arg;
     for (;;) {
+        if (s_state == PLAYER_STREAMING) {
+            if (atomic_exchange(&s_stream_stop_req, false)) {
+                stream_exit(true);
+                continue;
+            }
+            player_cmd_t cmd;
+            while (xQueueReceive(s_cmd_q, &cmd, 0) == pdTRUE) {
+                handle_command(&cmd);
+                if (s_state != PLAYER_STREAMING) break;
+            }
+            if (s_state == PLAYER_STREAMING) stream_step();
+            continue;
+        }
         if (s_state != PLAYER_PLAYING) {
             player_cmd_t cmd;
             if (xQueueReceive(s_cmd_q, &cmd, portMAX_DELAY) == pdTRUE) {
@@ -1676,7 +1824,14 @@ esp_err_t player_init(const mp3_prefs_t *prefs)
         memset(st, 0, sizeof(*st));
         st->q = xQueueCreate(STREAM_CMD_QUEUE_LEN, sizeof(stream_cmd_t));
         st->ack = xSemaphoreCreateBinary();
-        st->ring = heap_caps_malloc(STREAM_RING_SIZE, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+        /* Los anillos de los lectores van a PSRAM: son datos que solo tocan
+         * las tareas de CPU (no DMA) y liberan 64 KB de RAM interna, que
+         * necesita NimBLE para el receptor BLE. El buffer de lectura de SD
+         * (read_buf) sigue en RAM interna. */
+        st->ring = heap_caps_malloc(STREAM_RING_SIZE, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (!st->ring) {
+            st->ring = heap_caps_malloc(STREAM_RING_SIZE, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+        }
         if (!st->q || !st->ack || !st->ring) {
             ESP_LOGE(TAG, "sin memoria para el lector de SD %d", i);
             return ESP_ERR_NO_MEM;
@@ -1768,6 +1923,23 @@ void player_seek_ms(uint32_t ms)
 {
     player_cmd_t cmd = { .type = CMD_SEEK, .arg = ms };
     if (s_cmd_q) xQueueSend(s_cmd_q, &cmd, pdMS_TO_TICKS(50));
+}
+
+void player_start_stream(uint32_t rate)
+{
+    player_cmd_t cmd = { .type = CMD_STREAM_START, .arg = rate };
+    /* No bloquear la tarea host de NimBLE: si la cola está llena se pierde
+     * la orden y el móvil acaba en timeout de STARTED. */
+    if (s_cmd_q) xQueueSend(s_cmd_q, &cmd, 0);
+}
+
+void player_stop_stream(void)
+{
+    /* La bandera la atiende player_task aunque la cola esté llena (p. ej. en
+     * la desconexión BLE, cuando no queremos bloquear a NimBLE). */
+    atomic_store(&s_stream_stop_req, true);
+    player_cmd_t cmd = { .type = CMD_STREAM_STOP, .arg = 0 };
+    if (s_cmd_q) xQueueSend(s_cmd_q, &cmd, 0);
 }
 
 void player_set_shuffle(bool shuffle)

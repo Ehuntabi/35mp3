@@ -10,6 +10,7 @@ idf_component_register(
         fatfs
         sdmmc
         nvs_flash
+        bt
 )
 
 target_compile_definitions(${COMPONENT_LIB} PRIVATE

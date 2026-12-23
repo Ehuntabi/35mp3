@@ -14,6 +14,7 @@ typedef enum {
     PLAYER_PLAYING,
     PLAYER_PAUSED,
     PLAYER_ERROR,
+    PLAYER_STREAMING,   /* audio del movil por BLE (no SD) */
 } player_state_t;
 
 typedef enum {
@@ -48,6 +49,7 @@ typedef struct {
     int queue_index;
     int queue_count;
     uint32_t queue_gen;
+    uint32_t stream_rate;   /* 0 si no hay streaming BLE */
 
     char error[96];
 } player_status_t;
@@ -76,6 +78,12 @@ void player_set_fade(bool fade);
 
 void player_set_volume(uint8_t volume);
 uint8_t player_get_volume(void);
+
+/* Streaming BLE: la tarea del reproductor deja de sonar la SD (queda en
+ * pausa) y consume el ADPCM que llega a ble_stream. Al terminar vuelve a
+ * PAUSA/STOPPED, sin reanudar sola la SD. */
+void player_start_stream(uint32_t rate);
+void player_stop_stream(void);
 
 void player_get_status(player_status_t *out);
 int player_queue_count(void);

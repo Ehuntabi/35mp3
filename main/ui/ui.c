@@ -1,5 +1,7 @@
 #include "ui.h"
 #include "player.h"
+#include "ble_stream.h"
+#include "ble_proto.h"
 #include "sd_card.h"
 #include "library.h"
 #include "esp_random.h"
@@ -105,9 +107,12 @@ static lv_obj_t *s_bitrate_lbl;
 
 static uint32_t s_slider_hold_until;
 static player_status_t s_ui_st;
+static bool s_stream_view;
+static bool s_cover_pending_show;
 
 typedef struct {
     lv_obj_t *input;
+    lv_obj_t *track;
     lv_obj_t *ind;
     lv_obj_t *knob;
     int x0;
@@ -409,6 +414,7 @@ static cslider_t cslider_create(lv_obj_t *parent, int x, int y, int w, int max,
     lv_obj_set_style_bg_color(track, col(0x1B2A40), 0);
     lv_obj_set_style_bg_opa(track, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(track, 3, 0);
+    s.track = track;
 
     s.ind = make_obj(parent, x, y + 9, 8, 6);
     lv_obj_set_style_bg_color(s.ind, col(ind_color), 0);
@@ -551,22 +557,41 @@ static void vol_icon_clicked(lv_event_t *e)
     prefs_save(&s_prefs);
 }
 
+static bool now_is_streaming(void)
+{
+    player_status_t st;
+    player_get_status(&st);
+    return st.state == PLAYER_STREAMING;
+}
+
 static void play_clicked(lv_event_t *e)
 {
     (void)e;
-    player_play_pause();
+    if (now_is_streaming()) {
+        ble_stream_send_key(BLE_EVT_KEY_PLAY_PAUSE);
+    } else {
+        player_play_pause();
+    }
 }
 
 static void prev_clicked(lv_event_t *e)
 {
     (void)e;
-    player_prev();
+    if (now_is_streaming()) {
+        ble_stream_send_key(BLE_EVT_KEY_PREV);
+    } else {
+        player_prev();
+    }
 }
 
 static void next_clicked(lv_event_t *e)
 {
     (void)e;
-    player_next();
+    if (now_is_streaming()) {
+        ble_stream_send_key(BLE_EVT_KEY_NEXT);
+    } else {
+        player_next();
+    }
 }
 
 static void shuffle_clicked(lv_event_t *e)
@@ -773,7 +798,7 @@ static void now_build(void)
 
     s_bitrate_lbl = make_label(card, "— kbps", &ui_font_12, C_TEXT_DIM);
     lv_obj_set_pos(s_bitrate_lbl, 14, 247);
-    lv_obj_set_width(s_bitrate_lbl, 100);
+    lv_obj_set_width(s_bitrate_lbl, 200);
 
     s_btn_shuffle = icon_btn(card, 23, 193, 34, 34, ICO_SHUFFLE, &ui_icons_20,
                              C_TEXT_SOFT, &s_lbl_shuffle);
@@ -1399,8 +1424,76 @@ void ui_play_all_random(bool save_prefs, bool autoplay)
 
 /* ───────────────────────── actualización periódica ───────────────────────── */
 
+static void set_obj_hidden(lv_obj_t *o, bool hidden)
+{
+    if (!o) return;
+    if (hidden) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
 static void now_update(const player_status_t *st)
 {
+    /* Vista de streaming BLE: la tarjeta muestra el estado en directo y los
+     * controles de pista se reenvian al movil como teclas multimedia. */
+    static bool was_streaming;
+    static bool cover_was_visible;
+    if (st->state == PLAYER_STREAMING) {
+        set_label_text(s_hdr_lbl, "EN DIRECTO");
+        lv_obj_set_style_text_color(s_hdr_lbl, col(C_ACCENT), 0);
+        set_label_text(s_pos_lbl, "BLE");
+        set_label_text(s_title_lbl, "Audio del móvil");
+        set_label_text(s_artist_lbl, "Transmisión BLE");
+        set_label_text(s_album_lbl, "Controla la música en el móvil");
+        set_obj_hidden(s_chip_year, true);
+        set_obj_hidden(s_chip_genre, true);
+        set_obj_hidden(s_err_lbl, true);
+        set_obj_hidden(s_album_lbl, false);
+        set_obj_hidden(s_prog_slider.input, true);
+        set_obj_hidden(s_prog_slider.track, true);
+        set_obj_hidden(s_prog_slider.ind, true);
+        set_obj_hidden(s_prog_slider.knob, true);
+        set_obj_hidden(s_time_cur, true);
+        set_obj_hidden(s_time_total, true);
+
+        char bt[40];
+        uint32_t rate = st->stream_rate;
+        if (rate >= 1000) snprintf(bt, sizeof(bt), "ADPCM · %lu kHz",
+                                   (unsigned long)((rate + 500) / 1000));
+        else strcpy(bt, "ADPCM · BLE");
+        set_label_text(s_bitrate_lbl, bt);
+        set_label_text(s_lbl_play, ICO_PAUSE);
+
+        if (!was_streaming) {
+            s_cover_pending_show = false;
+            cover_was_visible = s_cover_img &&
+                                !lv_obj_has_flag(s_cover_img, LV_OBJ_FLAG_HIDDEN);
+            if (s_cover_img) lv_obj_add_flag(s_cover_img, LV_OBJ_FLAG_HIDDEN);
+            if (s_cover_placeholder) {
+                lv_obj_clear_flag(s_cover_placeholder, LV_OBJ_FLAG_HIDDEN);
+            }
+            s_stream_view = true;
+        }
+        was_streaming = true;
+        return;
+    }
+    if (was_streaming) {
+        /* Al salir del streaming se recupera la vista normal de la pista. */
+        if (s_cover_img && (cover_was_visible || s_cover_pending_show)) {
+            lv_obj_clear_flag(s_cover_img, LV_OBJ_FLAG_HIDDEN);
+            if (s_cover_placeholder) {
+                lv_obj_add_flag(s_cover_placeholder, LV_OBJ_FLAG_HIDDEN);
+            }
+        }
+        s_cover_pending_show = false;
+        set_obj_hidden(s_prog_slider.input, false);
+        set_obj_hidden(s_prog_slider.track, false);
+        set_obj_hidden(s_prog_slider.ind, false);
+        set_obj_hidden(s_prog_slider.knob, false);
+        set_obj_hidden(s_time_cur, false);
+        set_obj_hidden(s_time_total, false);
+        s_stream_view = false;
+        was_streaming = false;
+    }
     const char *hdr;
     uint32_t hdr_color;
     if (!st->has_track) { hdr = "LISTO"; hdr_color = C_ACCENT; }
@@ -1846,6 +1939,16 @@ void ui_set_cover(uint32_t gen, const uint16_t *pixels)
     if (!pixels) return;
     if (atomic_load(&s_cover_gen) != gen) return;
     if (!lvgl_port_lock(1000)) return;
+    if (s_stream_view) {
+        /* Llega una carátula mientras se ve el streaming: se guarda para
+         * enseñarla al volver a la pista, sin tapar la vista "EN DIRECTO". */
+        if (s_cover_buf) {
+            memcpy(s_cover_buf, pixels, 144 * 144 * 2);
+            s_cover_pending_show = true;
+        }
+        lvgl_port_unlock();
+        return;
+    }
     if (s_cover_buf && s_cover_img) {
         if (atomic_load(&s_cover_gen) == gen) {
             memcpy(s_cover_buf, pixels, 144 * 144 * 2);

@@ -14,6 +14,10 @@ echo "== test_id3 =="
 gcc -O2 -Wall -Wextra -I main test/test_id3.c main/id3.c -o /tmp/35mp3_test_id3
 (cd test/samples && /tmp/35mp3_test_id3)
 
+echo "== test_adpcm =="
+gcc -O2 -Wall -Wextra -I main test/test_adpcm.c main/adpcm.c -lm -o /tmp/35mp3_test_adpcm
+/tmp/35mp3_test_adpcm
+
 echo "== test_shuffle =="
 gcc -O2 -Wall -Wextra -I main test/test_shuffle.c main/shuffle_bag.c -o /tmp/35mp3_test_shuffle
 /tmp/35mp3_test_shuffle

@@ -3,21 +3,20 @@
 Firmware autónomo para la pantalla táctil de 3,5" (ESP32-S3-WROOM-1 N16R8):
 reproduce MP3 desde su propia microSD, con portada, biblioteca por carpetas,
 cola, búsqueda, volumen, aleatorio y repetición. **No usa Wi-Fi, ni la P4, ni
-telemetría.**
+telemetría.** Opcionalmente puede hacer de **altavoz inalámbrico**: recibe por
+BLE el audio que le manda una app Android propia (en `android/`).
 
 ![Ahora suena](docs/screenshots/now_playing.png)
 ![Biblioteca](docs/screenshots/library.png)
+![En directo por BLE](docs/screenshots/streaming.png)
 
-> **Estado:** compila con ESP-IDF 5.5.6, las pruebas de host pasan y está
-> grabado en la pantalla de 3,5" (detectada como ESP32-S3 con 8 MB PSRAM en
-> `/dev/ttyACM0`). El arranque en placa funciona: pantalla, splash, I2S, SD
-> montada (SU04G de 3781 MB, 440 MB libres), 535 MP3 encontrados en toda la
-> tarjeta y el primero cargado en **pausa**. Al encender salta directo al
-> reproductor y espera a que se pulse **play**. La reproducción, el volumen y
-> la atenuación están probados en la placa; el crossfade de 2 s se ha
-> comprobado por los tiempos del log (preparación, inicio y fin). Las capturas
-> son del simulador de UI (mismo código LVGL que la placa, con datos de
-> ejemplo), no fotos de hardware real.
+> **Estado:** la v1.0.0 (reproductor MP3 desde SD) está probada en la placa
+> (ESP32-S3 con 8 MB PSRAM, pantalla, splash, I2S, SD y reproducción). La
+> v1.1.0 añade el receptor BLE de audio y la app Android emisora: **compila,
+> pasan las pruebas de host y el simulador de UI**, pero **el modo BLE todavía
+> no se ha probado en la placa ni con un móvil real** (no había ninguno
+> conectado al prepararlo). Las capturas son del simulador de UI (mismo código
+> LVGL que la placa, con datos de ejemplo), no fotos de hardware real.
 
 ## Qué hace
 
@@ -43,9 +42,12 @@ telemetría.**
   ranuras; así suena sea cual sea el modo L / R / (L+R)/2 cableado. El DMA de
   I2S tiene 16×512 frames (~186 ms a 44,1 kHz) para absorber picos de la
   interfaz y la preparación del crossfade. Cada una de las dos voces tiene su
-  propia tarea lectora y su anillo de 32 KB en RAM interna; el reproductor
-  copia de ahí (32 KB a RAM interna) y decodifica, así las lecturas lentas de
-  la SD (~46 ms por 32 KB en la tarjeta de prueba) no detienen el audio.
+  propia tarea lectora y su anillo de 32 KB; el reproductor copia de ahí a su
+  buffer de 32 KB en RAM interna y decodifica, así las lecturas lentas de la SD
+  (~46 ms por 32 KB en la tarjeta de prueba) no detienen el audio. Desde la
+  v1.1 los anillos van a PSRAM (son solo CPU, no DMA) para dejar 64 KB de RAM
+  interna al receptor BLE; el buffer de 32 KB de lectura del lector 0 sigue
+  interno.
 - **Normalización de volumen entre canciones**: antes del volumen de usuario se
   aplica una ganancia automática lenta (AGC por RMS) con objetivo ~−13,4 dBFS
   RMS, ataque 0,35 s, caída 1,2 s, ganancia máxima +15,6 dB y un limitador de
@@ -98,6 +100,16 @@ telemetría.**
   con normalidad.
 - **Ajustes en NVS**: volumen, aleatorio, repetición y FADE se recuerdan tras
   reiniciar.
+- **Streaming de audio desde el móvil por BLE (v1.1.0)**: una app Android
+  propia (código en `android/`, se instala aparte) captura el audio de otras
+  apps con `MediaProjection` (Android 10 o superior), lo mezcla a mono, lo
+  codifica en **IMA ADPCM 44,1 kHz (~176 kbps)** y lo manda por BLE GATT. El
+  35mp3 entra en modo **EN DIRECTO**: pausa la SD (no la cierra) y saca el
+  audio del móvil por el mismo altavoz; al parar o si se corta el enlace
+  vuelve a la pista en pausa, sin reanudarla sola. Los botones de
+  play/pausa, siguiente y anterior de la pantalla mandan teclas multimedia al
+  móvil; el volumen es el del 35mp3. El audio del móvil se silencia en el
+  propio móvil mientras dura la transmisión (opción desactivable en la app).
 - **Sin tarjeta**: pantalla de aviso con botón **Reintentar** (la tarjeta no
   tiene pin de detección; se comprueba montando).
 - **UI táctil 480×320** con tres pestañas: **Sonando**, **Biblioteca** y
@@ -113,9 +125,9 @@ Son capturas generadas con `test/preview/build_preview.sh`, que compila el
 mismo `main/ui/ui.c` y las mismas fuentes LVGL para el PC y dibuja en un
 búfer de 480×320. Los datos (canción, carátula, SD falsa) son inventados.
 
-| Arranque | Sonando | Biblioteca | Cola | Sin tarjeta |
-|---|---|---|---|---|
-| ![Arranque](docs/screenshots/splash.png) | ![Sonando](docs/screenshots/now_playing.png) | ![Biblioteca](docs/screenshots/library.png) | ![Cola](docs/screenshots/queue.png) | ![Sin tarjeta](docs/screenshots/no_sd.png) |
+| Arranque | Sonando | En directo (BLE) | Biblioteca | Cola | Sin tarjeta |
+|---|---|---|---|---|---|
+| ![Arranque](docs/screenshots/splash.png) | ![Sonando](docs/screenshots/now_playing.png) | ![En directo](docs/screenshots/streaming.png) | ![Biblioteca](docs/screenshots/library.png) | ![Cola](docs/screenshots/queue.png) | ![Sin tarjeta](docs/screenshots/no_sd.png) |
 
 La captura `docs/screenshots/now_playing_cyrillic.png` se genera con el mismo
 simulador y comprueba que los títulos cirílicos («100 Лучших Нот») ya no salen
@@ -215,6 +227,71 @@ Limitaciones conocidas del formato:
   percibido; el limitador de pico manda cuando una pista muy dinámica no admite
   más ganancia. En temas con mucho silencio el AGC puede subir el ruido de
   fondo. Si el altavoz suena más bajo que antes, sube el volumen de usuario.
+- El streaming BLE no aplica el AGC de la SD: el nivel lo marca el móvil. El
+  altavoz y el amplificador son los mismos; el máximo sigue dependiendo de la
+  alimentación como se explica arriba.
+- La app Android emisora es Java sin dependencias externas (solo Android SDK
+  29+); minSdk 29, targetSdk 35. Se firma con la clave de depuración local para
+  poder instalarla por USB (sideload); no está en Google Play.
+
+### Streaming desde el móvil (BLE)
+
+1. Instala en el móvil el APK de la app emisora **35mp3** (`35mp3-envio-vX.Y.Z.apk`
+   de la Release del proyecto, o compílalo desde `android/`).
+2. Enciende el 35mp3 y deja el móvil cerca (el alcance BLE ronda los 5-10 m sin
+   obstáculos; el receptor se anuncia como **35mp3**).
+3. Abre la app del móvil y pulsa **Iniciar transmisión**. La primera vez pide
+   permiso de micrófono, Bluetooth y captura de pantalla; en Android 14 o
+   superior elige compartir **toda la pantalla** (o la app que quieras oír) y
+   pulsa **Empezar ahora**. Después conecta solo con el 35mp3.
+4. Abre la música en Spotify, YouTube u otra app: el 35mp3 pasa a **EN DIRECTO**
+   y suena por su altavoz. La app del móvil tiene un interruptor **Silenciar el
+   altavoz del móvil**: si al activarlo deja de oírse (depende del modelo), desactívalo.
+5. Para terminar, pulsa **Detener** en el móvil, la acción **Detener** de la
+   notificación, o elige una pista en la pantalla del 35mp3. Si se pierde el
+   enlace o pasan 3 s sin audio, el 35mp3 sale del modo directo y vuelve a la
+   pista en pausa.
+
+Límites honestos del streaming:
+
+- **No es Bluetooth A2DP**: el ESP32-S3 no tiene Bluetooth clásico. Hace falta
+  esta app propia en el móvil; no vale cualquier app ni el altavoz Bluetooth
+  normal del sistema.
+- Sonido **mono** (el altavoz ya es mono), ADPCM de 4 bits, 44,1 kHz (la app
+  usa 44,1 kHz; el receptor admite también 48 kHz). Latencia aproximada
+  **0,3-0,5 s** por los búferes (captura, BLE e I2S), suficiente para música
+  pero apreciable si se ve vídeo en el móvil a la vez.
+- Solo hay **una conexión** y el GATT va **sin emparejar ni cifrar**: cualquier
+  móvil cercano con una app compatible podría mandar audio. No lo uses como
+  altavoz público; apaga el 35mp3 o aléjalo si te preocupa.
+- La captura depende de la política de cada app: las que bloquean la captura
+  de su audio (típicamente vídeo con DRM: Netflix, Disney+ y similares; a veces
+  también música con DRM) sonarán **en silencio** en el 35mp3: la app no puede
+  detectarlo por adelantado, simplemente el silencio se transmitirá igual.
+- El audio del móvil se silencia mientras dura la transmisión (opción de la
+  app). Si en tu modelo silenciar el móvil también silencia la captura, desactiva
+  esa opción; el móvil sonará a la vez que el 35mp3.
+- El 35mp3 no controla qué pista suena en el móvil: solo reenvía play/pausa,
+  siguiente y anterior como teclas multimedia. El volumen lo pone el 35mp3.
+- La app emisora no tiene modo sin pantalla: el móvil debe conceder la captura
+  en cada inicio (es requisito de Android 10+).
+
+Protocolo BLE (para mantenimiento o pruebas con un móvil genérico):
+
+- Servicio `35b30000-6d70-4335-8000-35356d703335`; control
+  `35b30001-...` (escritura + notificación) y audio `35b30002-...` (escritura
+  sin respuesta). Nombre anunciado `35mp3`.
+- Móvil -> 35mp3 (control): `[01 01 44 AC 00 00]` START a 44,1 kHz (los cuatro
+  bytes de frecuencia van en little-endian), `[01 01 80 BB 00 00]` START a
+  48 kHz, `[02]` STOP. El código de códec es siempre `01` (IMA ADPCM).
+- 35mp3 -> móvil (notificación): `[80 rate_LE32]` STARTED (ya puede llegar
+  audio), `[81]` STOPPED, `[10]` play/pausa, `[11]` siguiente, `[12]` anterior.
+- Audio (escritura sin respuesta, máximo 512 bytes por paquete): flujo continuo
+  IMA ADPCM con una cabecera inicial de 4 bytes (predictor inicial int16 LE,
+  índice de paso, 0); después cada byte lleva dos nibbles, **primero el bajo**.
+  El primer paquete incluye la cabecera; el estado es continuo entre paquetes.
+  El móvil no empieza a mandar audio hasta recibir STARTED. Detalle en
+  `main/ble_proto.h` y `main/adpcm.h`.
 
 ## Compilar y grabar
 
@@ -252,7 +329,8 @@ idf.py -p /dev/ttyACMx flash monitor
   la partición de 8 MB (la foto del splash añade ~307 KB, la fuente CJK de
   LVGL y los subconjuntos extra de Inter van incluidos).
 - `idf.py size` muestra ~96 KB de DIRAM estática y ~246 KB de heap interno
-  libre al enlazar.
+  libre al enlazar (la v1.1 con NimBLE sube a ~154 KB de DIRAM estática y deja
+  ~188 KB para heap; conviene vigilar `heap_int` en el log al probarlo).
 - La memoria de objetos de LVGL se asigna en **PSRAM**
   (`CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0`) y se reservan 64 KB internos para
   pilas/DMA (`CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=65536`). Motivo: la lista
@@ -261,9 +339,39 @@ idf.py -p /dev/ttyACMx flash monitor
   compartidos); en RAM interna habría quedado muy justo. El framebuffer LVGL
   (307 KB), las portadas, la cola y el decodificador MP3 están en PSRAM; el
   índice global de hasta 8192 pistas (~2,3 MiB) y la cola de 8192 rutas
-  (~2 MiB) también. En RAM interna quedan el anillo de lectura de 32 KB, el
-  búfer de lectura MP3 (32 KB; solo cae a PSRAM si no hay), los buffers de DMA
-  de pantalla/I2S/SD y las pilas de tareas.
+  (~2 MiB) también. En RAM interna quedan el búfer de lectura MP3 del lector 0 (32 KB; solo cae a
+  PSRAM si no hay), los buffers de DMA de pantalla/I2S/SD, las pilas de tareas y,
+  desde la v1.1, la memoria de NimBLE. Los anillos de los dos lectores (32 KB
+  cada uno) pasan a PSRAM para dejar sitio al BLE.
+
+### App Android emisora (`android/`)
+
+Requiere Android SDK (API 36) y JDK 17 o 21. No necesita Flutter ni Gradle
+global: el wrapper usa Gradle 9.1.0 y AGP 9.0.1.
+
+```bash
+cd ~/joint/35mp3/android
+export JAVA_HOME=$HOME/jdks/jdk-21.0.11+10   # o tu JDK 17+
+export ANDROID_HOME=$HOME/Android             # o tu SDK
+./gradlew --no-daemon assembleRelease
+# APK: app/build/outputs/apk/release/app-release.apk
+```
+
+- El APK release se firma con la clave de depuración (`signingConfig` debug) para
+  instalarlo por USB; si se reinstala encima de otra versión, la firma debe ser
+  la misma. El nombre de instalación es **35mp3** y el paquete
+  `com.joint.mp3sender`.
+- Permisos: `RECORD_AUDIO`, `BLUETOOTH_SCAN`/`CONNECT` (o ubicación en Android
+  10-11), `FOREGROUND_SERVICE_MEDIA_PROJECTION` y notificaciones. El servicio en
+  primer plano se declara con `foregroundServiceType="mediaProjection"`, como
+  exige Android 14+.
+- La app no tiene funcionalidad en segundo plano fuera de la transmisión: al
+  pulsar Detener o cerrar la notificación termina el servicio y restaura el
+  volumen del móvil.
+- No hay tests JVM/Android automáticos en el repo para la app; el códec ADPCM
+  se ha comprobado byte a byte contra `main/adpcm.c` (el codificador Java y el
+  codificador de referencia C dan el mismo flujo para una señal de prueba) y el
+  firmware tiene `test/test_adpcm.c`.
 
 Componentes gestionados (`main/idf_component.yml`):
 `lvgl/lvgl ^8.4.0`, `espressif/esp_lcd_touch ^1.1.2`,
@@ -291,6 +399,10 @@ cd ~/joint/35mp3
 bash test/host_tests.sh
 ```
 
+- `test/test_adpcm.c`: decodificador IMA ADPCM (señal de 44,1 kHz con SNR
+  ~40 dB, troceado en 1,2,3...512 bytes da las mismas muestras, cabecera partida,
+  índice fuera de rango) y parser de control BLE (START 44,1/48 kHz, STOP y
+  entradas inválidas).
 - `test/test_shuffle.c`: prueba la bolsa de barajado (sin repetir hasta agotar,
   la pista actual no sale, rebarajar evita la última, RNG constante no cuelga).
 - `test/test_loudnorm.c`: prueba el AGC y el limitador de pico con tonos de
@@ -330,6 +442,10 @@ sin placa; no sustituye la prueba con hardware.
 | `main/main.c` | arranque: NVS, pantalla BSP, audio, reproductor, UI, SD |
 | `main/esp_bsp.c/.h`, `lv_port.c/.h`, `display.h` | BSP pantalla/táctil/LVGL copiado de `35cabina` (retirado) |
 | `main/audio.c/.h` | I2S, salida mono, volumen con rampa y pico de nivel |
+| `main/adpcm.c/.h` | Decodificador IMA ADPCM del streaming BLE (probado en host) |
+| `main/ble_proto.h` | UUIDs, comandos y parser del protocolo BLE |
+| `main/ble_stream.c/.h` | Receptor BLE NimBLE: GATT, anuncio, anillo de 64 KB y notificaciones |
+| `android/` | App Android emisora (MediaProjection + captura + ADPCM + GATT central) |
 | `main/loudnorm.c/.h` | AGC lento por RMS + limitador de pico (con prueba de host) |
 | `main/sd_card.c/.h` | montaje FAT por SPI3 |
 | `main/id3.c/.h` | parser ID3/MP3, duración Xing, offsets de seek |

@@ -8,3 +8,6 @@ void prefs_save(const mp3_prefs_t *p) { (void)p; }
 uint32_t esp_random(void) { return 123456789u; }
 
 esp_err_t bsp_display_brightness_set(int brightness_percent) { (void)brightness_percent; return ESP_OK; }
+
+#include "ble_stream.h"
+void ble_stream_send_key(uint8_t key) { (void)key; }

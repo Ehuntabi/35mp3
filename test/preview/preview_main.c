@@ -119,6 +119,17 @@ int main(void)
     preview_set_status(&st);
     pump(3);
 
+    /* Modo streaming BLE (app del movil -> 35mp3). */
+    st.state = PLAYER_STREAMING;
+    st.stream_rate = 44100;
+    preview_set_status(&st);
+    pump(5);
+    dump("streaming");
+    st.state = PLAYER_PLAYING;
+    st.stream_rate = 0;
+    preview_set_status(&st);
+    pump(3);
+
     ui_show_tab(1);
     pump(3);
     dump("library");

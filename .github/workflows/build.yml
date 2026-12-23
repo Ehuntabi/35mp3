@@ -24,7 +24,7 @@ jobs:
           path: '.'
           command: idf.py build
 
-      - name: Pruebas de host (ID3, aleatorio, loudnorm y Helix)
+      - name: Pruebas de host (ID3, aleatorio, loudnorm, ADPCM y Helix)
         run: bash test/host_tests.sh
 
       - name: Simulador de UI (LVGL en el PC)
