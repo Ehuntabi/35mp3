@@ -193,6 +193,13 @@ static adpcm_dec_t s_adpcm;
 static int16_t s_stream_pcm[ADPCM_MAX_FRAMES_PER_BYTES(BLE_AUDIO_CHUNK)];
 static int64_t s_stream_enter_us;
 static _Atomic bool s_stream_stop_req;
+#define STREAM_PREBUFFER_BYTES (24u * 1024u) /* ~1,1 s a 44,1 kHz/4 bits */
+static bool s_stream_playing;
+static uint32_t s_stream_underruns;
+static uint32_t s_stream_frames_out;
+static int64_t s_stream_stats_us;
+static uint32_t s_stream_stats_frames;
+static uint32_t s_stream_stats_rx;
 
 /* ───────────────────────── utilidades ───────────────────────── */
 
@@ -1561,6 +1568,12 @@ static void stream_enter(uint32_t rate)
         return;
     }
     atomic_store(&s_stream_stop_req, false);
+    s_stream_playing = false;
+    s_stream_underruns = 0;
+    s_stream_frames_out = 0;
+    s_stream_stats_us = esp_timer_get_time();
+    s_stream_stats_frames = 0;
+    s_stream_stats_rx = 0;
     s_state = PLAYER_STREAMING;
     ble_stream_set_streaming(true);
     status_lock();
@@ -1575,6 +1588,10 @@ static void stream_enter(uint32_t rate)
 static void stream_exit(bool notify)
 {
     if (s_state != PLAYER_STREAMING) return;
+    ESP_LOGI(TAG, "stream BLE: fin rx=%lu bytes, salida=%lu frames, underruns=%u, drop=%lu",
+             (unsigned long)ble_stream_rx_bytes(),
+             (unsigned long)s_stream_frames_out, (unsigned)s_stream_underruns,
+             (unsigned long)ble_stream_dropped());
     ble_stream_set_streaming(false);
     ble_stream_reset();
     esp_err_t perr = audio_prepare(s_out_rate);
@@ -1597,10 +1614,27 @@ static void stream_exit(bool notify)
 
 static void stream_step(void)
 {
+    int64_t now = esp_timer_get_time();
     uint8_t in[BLE_AUDIO_CHUNK];
+
+    /* Precarga: no se empieza a sonar hasta tener ~1,1 s en el anillo. Asi la
+     * reproduccion no va al ritmo justo de los paquetes BLE y el DMA puede
+     * llenarse; sin esto, cualquier rafaga/jitter del movil vacia el DMA y se
+     * oye un corte. Si en 3 s no llega, se arranca igual (y se vera en stats). */
+    if (!s_stream_playing) {
+        size_t avail = ble_stream_available();
+        if (avail >= STREAM_PREBUFFER_BYTES || now - s_stream_enter_us > 3000000LL) {
+            s_stream_playing = true;
+            ESP_LOGI(TAG, "stream BLE: arranco con %u bytes en el anillo",
+                     (unsigned)avail);
+        } else {
+            vTaskDelay(pdMS_TO_TICKS(5));
+            return;
+        }
+    }
+
     size_t got = ble_stream_read(in, sizeof(in));
     if (got == 0) {
-        int64_t now = esp_timer_get_time();
         int64_t last = ble_stream_last_write_us();
         if (last < s_stream_enter_us) last = s_stream_enter_us;
         if (now - last > 3000000LL) {
@@ -1608,12 +1642,15 @@ static void stream_step(void)
             stream_exit(true);
             return;
         }
+        s_stream_underruns++;
         vTaskDelay(pdMS_TO_TICKS(2));
         return;
     }
     int frames = adpcm_dec_feed(&s_adpcm, in, got, s_stream_pcm,
                                 (int)(sizeof(s_stream_pcm) / sizeof(s_stream_pcm[0])));
     if (frames <= 0) return;
+    s_stream_frames_out += (uint32_t)frames;
+    s_stream_stats_frames += (uint32_t)frames;
     uint8_t level = 0;
     esp_err_t err = audio_output_mono(s_stream_pcm, frames, &level);
     if (err != ESP_OK) {
@@ -1624,6 +1661,22 @@ static void stream_step(void)
     status_lock();
     s_status.level = level;
     status_unlock();
+
+    if (now - s_stream_stats_us >= 2000000LL) {
+        uint32_t secs10 = (uint32_t)((now - s_stream_stats_us) / 100000); /* decimas */
+        if (secs10 == 0) secs10 = 1;
+        uint32_t out_fps = (uint32_t)(((uint64_t)s_stream_stats_frames * 10ULL) / secs10);
+        uint32_t rx = ble_stream_rx_bytes();
+        uint32_t rx_delta = rx - s_stream_stats_rx;
+        uint32_t rx_bps = (uint32_t)(((uint64_t)rx_delta * 10ULL) / secs10);
+        ESP_LOGI(TAG, "stream BLE: salida=%lu frames/s rx=%lu B/s anillo=%u B drop=%lu underruns=%u",
+                 (unsigned long)out_fps, (unsigned long)rx_bps,
+                 (unsigned)ble_stream_available(), (unsigned long)ble_stream_dropped(),
+                 (unsigned)s_stream_underruns);
+        s_stream_stats_us = now;
+        s_stream_stats_frames = 0;
+        s_stream_stats_rx = rx;
+    }
 }
 
 static void handle_command(const player_cmd_t *cmd)

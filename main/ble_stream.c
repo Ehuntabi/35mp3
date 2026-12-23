@@ -48,6 +48,7 @@ static size_t s_tail;
 static size_t s_count;
 static int64_t s_last_write_us;
 static uint32_t s_dropped;
+static uint32_t s_rx_bytes;
 static uint16_t s_ctrl_handle;
 static uint16_t s_audio_handle;
 static uint8_t s_wr_buf[BLE_AUDIO_CHUNK + 16];
@@ -80,6 +81,7 @@ static void ring_write(const uint8_t *data, size_t len)
     if (len > first) memcpy(s_ring, data + first, len - first);
     s_head = (s_head + len) % RING_SIZE;
     s_count += len;
+    s_rx_bytes += (uint32_t)len;
     ring_unlock();
 }
 
@@ -116,6 +118,8 @@ void ble_stream_reset(void)
     s_head = 0;
     s_tail = 0;
     s_count = 0;
+    s_rx_bytes = 0;
+    s_dropped = 0;
     ring_unlock();
 }
 
@@ -151,6 +155,15 @@ uint32_t ble_stream_dropped(void)
     if (!s_lock) return 0;
     ring_lock();
     uint32_t n = s_dropped;
+    ring_unlock();
+    return n;
+}
+
+uint32_t ble_stream_rx_bytes(void)
+{
+    if (!s_lock) return 0;
+    ring_lock();
+    uint32_t n = s_rx_bytes;
     ring_unlock();
     return n;
 }
@@ -322,15 +335,10 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         ble_gap_set_prefered_le_phy(s_conn, BLE_HCI_LE_PHY_2M_PREF_MASK,
                                     BLE_HCI_LE_PHY_2M_PREF_MASK, 0);
 #endif
-        {
-            struct ble_gap_upd_params p;
-            memset(&p, 0, sizeof(p));
-            p.itvl_min = 6;    /* 7.5 ms */
-            p.itvl_max = 12;   /* 15 ms */
-            p.latency = 0;
-            p.supervision_timeout = 400; /* 4 s */
-            ble_gap_update_params(s_conn, &p);
-        }
+        /* El central (movil) es quien pide el intervalo alto (7.5 ms) con
+         * requestConnectionPriority(HIGH). No forzamos otro update desde el
+         * periferico: con max_ce_len=0 el controlador saca un assert
+         * (llc_con_upd.c). */
         return 0;
 
     case BLE_GAP_EVENT_DISCONNECT:

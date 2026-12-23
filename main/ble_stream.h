@@ -36,3 +36,6 @@ void ble_stream_send_key(uint8_t key);
 
 /* Bytes descartados por anillo lleno (diagnostico). */
 uint32_t ble_stream_dropped(void);
+
+/* Bytes aceptados en el anillo desde el ultimo reset (diagnostico). */
+uint32_t ble_stream_rx_bytes(void);
