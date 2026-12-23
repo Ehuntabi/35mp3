@@ -11,3 +11,6 @@ esp_err_t bsp_display_brightness_set(int brightness_percent) { (void)brightness_
 
 #include "ble_stream.h"
 void ble_stream_send_key(uint8_t key) { (void)key; }
+
+#include "audio.h"
+void audio_set_eq_mode(uint8_t mode) { (void)mode; }

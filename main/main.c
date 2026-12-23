@@ -87,9 +87,9 @@ void app_main(void)
 
     mp3_prefs_t prefs;
     prefs_load(&prefs);
-    ESP_LOGI(TAG, "preferencias: volumen=%u aleatorio=%d repeticion=%u fade=%d",
+    ESP_LOGI(TAG, "preferencias: volumen=%u aleatorio=%d repeticion=%u fade=%d eq=%u",
              (unsigned)prefs.volume, (int)prefs.shuffle, (unsigned)prefs.repeat,
-             (int)prefs.fade);
+             (int)prefs.fade, (unsigned)prefs.eq);
 
     ESP_LOGI(TAG, "iniciando pantalla...");
     bsp_display_cfg_t cfg = {
@@ -104,6 +104,7 @@ void app_main(void)
     }
     err = audio_init();
     if (err != ESP_OK) ESP_LOGE(TAG, "audio_init: %s", esp_err_to_name(err));
+    audio_set_eq_mode(prefs.eq);
 
     err = player_init(&prefs);
     if (err != ESP_OK) ESP_LOGE(TAG, "player_init: %s", esp_err_to_name(err));

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Pruebas de host: lector ID3/seek y decodificación Helix (con el algoritmo de
-# llenado/seek del reproductor). Requiere haber hecho `idf.py build` antes
+# Pruebas de host: ID3/seek, ADPCM, EQ del altavoz, cola, loudnorm y Helix
+# (con el algoritmo de llenado/seek del reproductor). Requiere haber hecho `idf.py build` antes
 # (para managed_components) y gcc.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,6 +17,10 @@ gcc -O2 -Wall -Wextra -I main test/test_id3.c main/id3.c -o /tmp/35mp3_test_id3
 echo "== test_adpcm =="
 gcc -O2 -Wall -Wextra -I main test/test_adpcm.c main/adpcm.c -lm -o /tmp/35mp3_test_adpcm
 /tmp/35mp3_test_adpcm
+
+echo "== test_eq =="
+gcc -O2 -Wall -Wextra -I main test/test_eq.c main/eq.c -lm -o /tmp/35mp3_test_eq
+/tmp/35mp3_test_eq
 
 echo "== test_shuffle =="
 gcc -O2 -Wall -Wextra -I main test/test_shuffle.c main/shuffle_bag.c -o /tmp/35mp3_test_shuffle

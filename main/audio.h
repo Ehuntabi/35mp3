@@ -30,5 +30,9 @@ esp_err_t audio_prepare(uint32_t sample_rate);
 void audio_set_volume(uint8_t volume); /* 0..100, seguro desde otra tarea */
 uint8_t audio_get_volume(void);
 
+/* Ecualizador del altavoz: 0 = Plano, 1 = Altavoz (ver eq.h). */
+void audio_set_eq_mode(uint8_t mode); /* seguro desde otra tarea */
+uint8_t audio_get_eq_mode(void);
+
 uint32_t audio_get_sample_rate(void);
 bool audio_is_ready(void);

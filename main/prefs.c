@@ -14,6 +14,7 @@ void prefs_load(mp3_prefs_t *p)
     p->shuffle = false;
     p->repeat = 0;
     p->fade = false;
+    p->eq = 1; /* por defecto, perfil Altavoz */
 
     nvs_handle_t h;
     if (nvs_open(NS, NVS_READONLY, &h) != ESP_OK) return;
@@ -22,6 +23,7 @@ void prefs_load(mp3_prefs_t *p)
     if (nvs_get_u8(h, "shuffle", &v) == ESP_OK) p->shuffle = v != 0;
     if (nvs_get_u8(h, "repeat", &v) == ESP_OK && v <= 2) p->repeat = v;
     if (nvs_get_u8(h, "fade", &v) == ESP_OK) p->fade = v != 0;
+    if (nvs_get_u8(h, "eq", &v) == ESP_OK && v <= 1) p->eq = v;
     nvs_close(h);
 }
 
@@ -38,6 +40,7 @@ void prefs_save(const mp3_prefs_t *p)
     nvs_set_u8(h, "shuffle", p->shuffle ? 1 : 0);
     nvs_set_u8(h, "repeat", p->repeat);
     nvs_set_u8(h, "fade", p->fade ? 1 : 0);
+    nvs_set_u8(h, "eq", p->eq ? 1 : 0);
     err = nvs_commit(h);
     if (err != ESP_OK) ESP_LOGW(TAG, "nvs_commit: %s", esp_err_to_name(err));
     nvs_close(h);

@@ -1,4 +1,5 @@
 #include "audio.h"
+#include "eq.h"
 
 #include <string.h>
 #include <stdatomic.h>
@@ -25,6 +26,10 @@ static i2s_chan_handle_t s_tx;
 static uint32_t s_rate;
 static bool s_ready;
 static _Atomic uint8_t s_volume = 70;
+static _Atomic uint8_t s_eq_mode = EQ_MODE_PLANO;
+static eq_state_t s_eq;
+static uint8_t s_eq_cfg_mode = 0xFF;
+static uint32_t s_eq_cfg_rate;
 
 /* Buffer de salida estéreo (frames * 2 canales * 16 bits). */
 static int16_t s_out[I2S_FRAMES * 2];
@@ -85,6 +90,7 @@ esp_err_t audio_init(void)
         return err;
     }
     s_rate = 44100;
+    s_eq_cfg_mode = 0xFF;
     s_ready = true;
     s_gain_cur = volume_to_gain(atomic_load(&s_volume));
     ESP_LOGI(TAG, "I2S listo: BCLK=%d WS=%d DOUT=%d, 44.1 kHz estéreo 16 bit (mono x2)",
@@ -103,6 +109,7 @@ esp_err_t audio_prepare(uint32_t sample_rate)
         err = i2s_channel_reconfig_std_clock(s_tx, &clk_cfg);
         if (err == ESP_OK) {
             s_rate = sample_rate;
+            eq_reset(&s_eq);
             ESP_LOGI(TAG, "frecuencia I2S: %lu Hz", (unsigned long)sample_rate);
         } else {
             ESP_LOGE(TAG, "reconfig clock %lu: %s", (unsigned long)sample_rate,
@@ -117,6 +124,7 @@ esp_err_t audio_prepare(uint32_t sample_rate)
 void audio_flush(void)
 {
     if (!s_ready) return;
+    eq_reset(&s_eq);
     i2s_channel_disable(s_tx);
     i2s_channel_enable(s_tx);
 }
@@ -125,6 +133,16 @@ void audio_set_volume(uint8_t volume)
 {
     if (volume > VOL_MAX) volume = VOL_MAX;
     atomic_store(&s_volume, volume);
+}
+
+void audio_set_eq_mode(uint8_t mode)
+{
+    atomic_store(&s_eq_mode, mode == EQ_MODE_ALTAVOZ ? EQ_MODE_ALTAVOZ : EQ_MODE_PLANO);
+}
+
+uint8_t audio_get_eq_mode(void)
+{
+    return atomic_load(&s_eq_mode);
 }
 
 uint8_t audio_get_volume(void)
@@ -158,13 +176,28 @@ esp_err_t audio_output_mono(const int16_t *mono, int frames, uint8_t *level_out)
     int32_t gain_start = s_gain_cur;
     int32_t gain_diff = target - gain_start;
 
+    uint8_t eq_mode = atomic_load(&s_eq_mode);
+    if (eq_mode != s_eq_cfg_mode || s_rate != s_eq_cfg_rate) {
+        eq_configure(&s_eq, eq_mode, s_rate);
+        s_eq_cfg_mode = eq_mode;
+        s_eq_cfg_rate = s_rate;
+    }
+    bool eq_on = s_eq.enabled;
+
     uint32_t peak = 0;
     for (int i = 0; i < frames; i++) {
         int32_t g = gain_start + (gain_diff * (i + 1)) / frames;
         if (g < 0) g = 0;
         if (g > GAIN_ONE) g = GAIN_ONE;
 
-        int32_t o = (mono[i] * g) / GAIN_ONE; /* g <= 1024, no desborda */
+        int32_t x = mono[i];
+        if (eq_on) {
+            float y = eq_process(&s_eq, (float)x);
+            x = (int32_t)y;
+            if (x > 32767) x = 32767;
+            if (x < -32768) x = -32768;
+        }
+        int32_t o = (x * g) / GAIN_ONE; /* g <= 1024, no desborda */
         if (o > 32767) o = 32767;
         if (o < -32768) o = -32768;
         int16_t s = (int16_t)o;

@@ -14,9 +14,11 @@ BLE el audio que le manda una app Android propia (en `android/`).
 > (ESP32-S3 con 8 MB PSRAM, pantalla, splash, I2S, SD y reproducción). La
 > **v1.1.1** añade el receptor BLE de audio y la app Android emisora: probado
 > en la placa con un móvil real (80 s seguidos de streaming con 0 underruns y
-> 0 descartes en el 35mp3, anillo estable en ~20 KB y `heap_int≈49 KB`). Las
-> capturas son del simulador de UI (mismo código LVGL que la placa, con datos
-> de ejemplo), no fotos de hardware real.
+> 0 descartes en el 35mp3, anillo estable en ~20 KB y `heap_int≈49 KB`). La
+> **v1.2.0** añade el **ecualizador del altavoz** (preset `Altavoz` medido con
+> el móvil + `Plano`, botón EQ en la barra superior; ver `test/medicion/`).
+> Las capturas son del simulador de UI (mismo código LVGL que la placa, con
+> datos de ejemplo), no fotos de hardware real.
 
 ## Qué hace
 
@@ -114,6 +116,15 @@ BLE el audio que le manda una app Android propia (en `android/`).
   play/pausa, siguiente y anterior de la pantalla mandan teclas multimedia al
   móvil; el volumen es el del 35mp3. El audio del móvil se silencia en el
   propio móvil mientras dura la transmisión (opción desactivable en la app).
+- **Ecualizador del altavoz (v1.2.0)**: el botón **EQ** de la barra superior
+  alterna entre **Altavoz** (tecla iluminada) y **Plano**; se guarda en NVS y
+  se aplica en la salida mono, así que vale igual para la SD y para el
+  streaming BLE. El perfil `Altavoz` sale de medir el altavoz 4030 en su caja
+  con ruido rosa desde el móvil (`test/medicion/RESULTADO.md`): paso alto de
+  170 Hz (protege el cono), +3 dB en 1,4 kHz (valle medido), -8 dB en 4,6 kHz
+  (pico de presencia de 4-5 kHz) y -1,5 dB de margen. Son filtros biquad RBJ
+  (`main/eq.c/.h`) calculados para la frecuencia de muestreo actual. El
+  preset Plano es el sonido de antes.
 - **Sin tarjeta**: pantalla de aviso con botón **Reintentar** (la tarjeta no
   tiene pin de detección; se comprueba montando).
 - **UI táctil 480×320** con tres pestañas: **Sonando**, **Biblioteca** y
@@ -404,6 +415,8 @@ cd ~/joint/35mp3
 bash test/host_tests.sh
 ```
 
+- `test/test_eq.c`: respuesta y estabilidad del ecualizador (paso alto, realce
+  de 1,4 kHz, corte de 4,6 kHz, Plano = 0 dB, estable a 44,1/48/32 kHz).
 - `test/test_adpcm.c`: decodificador IMA ADPCM (señal de 44,1 kHz con SNR
   ~40 dB, troceado en 1,2,3...512 bytes da las mismas muestras, cabecera partida,
   índice fuera de rango) y parser de control BLE (START 44,1/48 kHz, STOP y
@@ -448,6 +461,8 @@ sin placa; no sustituye la prueba con hardware.
 | `main/esp_bsp.c/.h`, `lv_port.c/.h`, `display.h` | BSP pantalla/táctil/LVGL copiado de `35cabina` (retirado) |
 | `main/audio.c/.h` | I2S, salida mono, volumen con rampa y pico de nivel |
 | `main/adpcm.c/.h` | Decodificador IMA ADPCM del streaming BLE (probado en host) |
+| `main/eq.c/.h` | Ecualizador del altavoz: biquads RBJ (Plano / Altavoz) |
+| `test/medicion/` | Ruido rosa, grabaciones de medida, `analizar.py` y `RESULTADO.md` |
 | `main/ble_proto.h` | UUIDs, comandos y parser del protocolo BLE |
 | `main/ble_stream.c/.h` | Receptor BLE NimBLE: GATT, anuncio, anillo de 64 KB y notificaciones |
 | `android/` | App Android emisora (MediaProjection + captura + ADPCM + GATT central) |

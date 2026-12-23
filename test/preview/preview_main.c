@@ -63,7 +63,7 @@ int main(void)
     s_disp_drv.draw_buf = &s_draw_buf;
     lv_disp_drv_register(&s_disp_drv);
 
-    mp3_prefs_t prefs = { .volume = 70, .shuffle = true, .repeat = 2, .fade = true };
+    mp3_prefs_t prefs = { .volume = 70, .shuffle = true, .repeat = 2, .fade = true, .eq = 1 };
     library_scan_all();
     ui_init(&prefs);
     ui_splash_start(2200);

@@ -2,6 +2,7 @@
 #include "player.h"
 #include "ble_stream.h"
 #include "ble_proto.h"
+#include "audio.h"
 #include "sd_card.h"
 #include "library.h"
 #include "esp_random.h"
@@ -69,6 +70,8 @@ static lv_obj_t *s_topbar;
 static lv_obj_t *s_tab_btn[3];
 static lv_obj_t *s_tab_lbl[3];
 static lv_obj_t *s_sd_icon;
+static lv_obj_t *s_eq_btn;
+static lv_obj_t *s_eq_lbl;
 static lv_obj_t *s_page[3];
 static int s_active_tab = TAB_NOW;
 
@@ -492,6 +495,19 @@ static void update_fade_ui(void)
     }
 }
 
+static void update_eq_ui(void)
+{
+    bool on = s_prefs.eq != 0;
+    if (s_eq_btn) {
+        lv_obj_set_style_bg_color(s_eq_btn, col(on ? 0x12313A : 0x1A2D42), 0);
+        lv_obj_set_style_bg_opa(s_eq_btn, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_color(s_eq_btn, col(on ? C_ACCENT : 0x233C55), 0);
+    }
+    if (s_eq_lbl) {
+        lv_obj_set_style_text_color(s_eq_lbl, col(on ? C_ACCENT : C_TEXT_SOFT), 0);
+    }
+}
+
 static void prog_value_cb(lv_event_t *e)
 {
     (void)e;
@@ -619,6 +635,16 @@ static void fade_clicked(lv_event_t *e)
     player_set_fade(s_prefs.fade);
     update_fade_ui();
     prefs_save(&s_prefs);
+}
+
+static void eq_clicked(lv_event_t *e)
+{
+    (void)e;
+    s_prefs.eq = s_prefs.eq ? 0 : 1;
+    audio_set_eq_mode(s_prefs.eq);
+    update_eq_ui();
+    prefs_save(&s_prefs);
+    ESP_LOGI(TAG, "EQ -> %s", s_prefs.eq ? "Altavoz" : "Plano");
 }
 
 static void now_build(void)
@@ -1375,6 +1401,15 @@ static void topbar_build(void)
         s_tab_lbl[i] = l;
     }
 
+    s_eq_btn = make_btn(s_topbar, 386, 7, 44, 24, 12);
+    lv_obj_set_style_border_width(s_eq_btn, 1, 0);
+    lv_obj_set_style_bg_color(s_eq_btn, col(0x1A2D42), 0);
+    lv_obj_set_style_bg_color(s_eq_btn, col(0x233C55), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_opa(s_eq_btn, LV_OPA_COVER, LV_STATE_PRESSED);
+    s_eq_lbl = make_label(s_eq_btn, "EQ", &ui_font_bold_12, C_TEXT_SOFT);
+    lv_obj_center(s_eq_lbl);
+    lv_obj_add_event_cb(s_eq_btn, eq_clicked, LV_EVENT_CLICKED, NULL);
+
     s_sd_icon = make_label(s_topbar, ICO_SDCARD, &ui_icons_16, C_TEXT_DIM);
     lv_obj_set_pos(s_sd_icon, 438, 11);
 }
@@ -1835,6 +1870,7 @@ void ui_init(const mp3_prefs_t *prefs)
         s_prefs.volume = 70;
         s_prefs.shuffle = false;
         s_prefs.repeat = 0;
+        s_prefs.eq = 1;
     }
     s_last_volume = s_prefs.volume > 0 ? s_prefs.volume : 70;
     s_cur_dir[0] = '\0';
@@ -1881,6 +1917,7 @@ void ui_init(const mp3_prefs_t *prefs)
     update_shuffle_ui();
     update_repeat_ui();
     update_fade_ui();
+    update_eq_ui();
 
     lv_timer_create(ui_tick_cb, 60, NULL);
     lvgl_port_unlock();
@@ -1889,6 +1926,7 @@ void ui_init(const mp3_prefs_t *prefs)
     player_set_shuffle(s_prefs.shuffle);
     player_set_repeat((player_repeat_t)s_prefs.repeat);
     player_set_fade(s_prefs.fade);
+    audio_set_eq_mode(s_prefs.eq);
 }
 
 void ui_set_sd_state(bool mounted, const char *detail)
