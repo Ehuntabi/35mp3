@@ -52,16 +52,21 @@ Lo que se repite en las tres tomas y por tanto se atribuye al altavoz/caja:
 Filtros biquad RBJ en `main/eq.c` (se calculan para la frecuencia de muestreo
 actual; valen 44,1 kHz, 48 kHz y las tasas raras de MP3):
 
-1. Paso alto 170 Hz, Q 0,707 (protege el cono; 100 Hz queda a -11 dB).
-2. Peaking +3 dB en 1,4 kHz, Q 1,0 (compensa el valle de 1,25-1,6 kHz).
-3. Peaking -8 dB en 4,6 kHz, Q 1,2 (corta el pico de 4-5 kHz).
-4. Atenuación global -1,5 dB (margen para el realce de 1,4 kHz).
+1. Paso alto 170 Hz, Q 0,707 (protege el cono; 100 Hz queda a -9,7 dB).
+2. Peaking +2 dB en 1,4 kHz, Q 1,0 (compensa parte del valle de 1,25-1,6 kHz).
+3. Peaking -3 dB en 4,6 kHz, Q 1,2 (suaviza el pico de 4-5 kHz sin apagar los
+   agudos; parte de ese pico medido puede ser del micro del móvil).
+4. Sin atenuación global.
 
 Respuesta de esos filtros según `test/test_eq.c` (44,1 kHz):
-100 Hz -11,2 dB; 1,4 kHz +0,9 dB; 4,6 kHz -9,2 dB; 8 kHz -3,7 dB.
-Sobre la curva media, quedaría aproximadamente: 4-5 kHz en +2...+3 dB
-(antes +11), 1,25-1,6 kHz en -4,5 dB (antes -5), y el resto sin tocar salvo
-el paso alto. No se realza nada por encima de 1,4 kHz ni graves.
+100 Hz -9,7 dB; 1,4 kHz +1,8 dB; 4,6 kHz -2,8 dB; 8 kHz -0,8 dB.
+
+Historia: la v1.2.0 llevaba -8 dB en 4,6 kHz y -1,5 dB de margen; al oírla,
+el dueño dijo «faltan agudos». La v1.2.1 suaviza el corte a -3 dB y quita el
+margen, dejando casi intacto todo por encima de 6 kHz. No se realza nada por
+encima de 1,4 kHz ni graves: si en el futuro se quiere más brillo, es más
+seguro bajar la zona de 4-5 kHz que subir el extremo alto (ruido/sibilancia
+y limitaciones del altavoz).
 
 - Preset `Plano` (bypass) para comparar; se cambia con el botón **EQ** de la
   barra superior de la pantalla (tecla iluminada = Altavoz) y se guarda en NVS.

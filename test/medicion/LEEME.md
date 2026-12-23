@@ -38,9 +38,9 @@ miente; esa zona se ecualiza de forma conservadora).
 
 Las tres grabaciones (23-dic-2026) y el análisis están en esta carpeta:
 `medicion_1..3.m4a`, `analizar.py` y `RESULTADO.md`. De ahí salió el perfil
-`Altavoz` de `main/eq.c` (paso alto 170 Hz, +3 dB en 1,4 kHz, -8 dB en
-4,6 kHz y -1,5 dB de margen), que se activa con el botón EQ de la barra
-superior.
+`Altavoz` de `main/eq.c` (paso alto 170 Hz, +2 dB en 1,4 kHz, -3 dB en
+4,6 kHz; sin margen global tras oír que la v1.2.0 quedaba apagada de agudos),
+que se activa con el botón EQ de la barra superior.
 
 ## Límites de esta medida
 

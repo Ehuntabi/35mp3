@@ -71,9 +71,9 @@ void eq_configure(eq_state_t *s, int mode, uint32_t sample_rate)
         return;
     }
     set_coef(&s->hp, hp_coef(clamp_f0(170.0f, fs), 0.7071f, fs));
-    set_coef(&s->p1, peak_coef(clamp_f0(1400.0f, fs), 1.0f, 3.0f, fs));
-    set_coef(&s->p2, peak_coef(clamp_f0(4600.0f, fs), 1.2f, -8.0f, fs));
-    s->trim = powf(10.0f, -1.5f / 20.0f);
+    set_coef(&s->p1, peak_coef(clamp_f0(1400.0f, fs), 1.0f, 2.0f, fs));
+    set_coef(&s->p2, peak_coef(clamp_f0(4600.0f, fs), 1.2f, -3.0f, fs));
+    s->trim = 1.0f;
     s->enabled = true;
 }
 

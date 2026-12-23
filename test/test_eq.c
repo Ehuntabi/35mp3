@@ -38,8 +38,8 @@ int main(void)
                (unsigned long)fs, g100, g1400, g4600, g8000);
         check(g100 < -8.0, "paso alto en 100 Hz");
         check(g1400 > 0.0 && g1400 < 3.0, "realce en 1,4 kHz");
-        check(g4600 < -8.0 && g4600 > -12.0, "corte en 4,6 kHz");
-        check(g8000 > -6.0, "8 kHz no se va a -20");
+        check(g4600 < -1.5 && g4600 > -5.0, "corte suave en 4,6 kHz");
+        check(g8000 > -2.0, "8 kHz casi sin tocar");
         double p = gain_db(EQ_MODE_PLANO, fs, 1000.0f);
         check(fabs(p) < 0.05, "Plano = 0 dB");
     }

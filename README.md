@@ -15,8 +15,10 @@ BLE el audio que le manda una app Android propia (en `android/`).
 > **v1.1.1** añade el receptor BLE de audio y la app Android emisora: probado
 > en la placa con un móvil real (80 s seguidos de streaming con 0 underruns y
 > 0 descartes en el 35mp3, anillo estable en ~20 KB y `heap_int≈49 KB`). La
-> **v1.2.0** añade el **ecualizador del altavoz** (preset `Altavoz` medido con
+> **v1.2.1** añade el **ecualizador del altavoz** (preset `Altavoz` medido con
 > el móvil + `Plano`, botón EQ en la barra superior; ver `test/medicion/`).
+> La v1.2.0 cortaba 4,6 kHz demasiado (-8 dB) y quedaba apagada de agudos; la
+> v1.2.1 lo deja en -3 dB y quita el margen global.
 > Las capturas son del simulador de UI (mismo código LVGL que la placa, con
 > datos de ejemplo), no fotos de hardware real.
 
@@ -116,15 +118,16 @@ BLE el audio que le manda una app Android propia (en `android/`).
   play/pausa, siguiente y anterior de la pantalla mandan teclas multimedia al
   móvil; el volumen es el del 35mp3. El audio del móvil se silencia en el
   propio móvil mientras dura la transmisión (opción desactivable en la app).
-- **Ecualizador del altavoz (v1.2.0)**: el botón **EQ** de la barra superior
+- **Ecualizador del altavoz (v1.2.1)**: el botón **EQ** de la barra superior
   alterna entre **Altavoz** (tecla iluminada) y **Plano**; se guarda en NVS y
   se aplica en la salida mono, así que vale igual para la SD y para el
   streaming BLE. El perfil `Altavoz` sale de medir el altavoz 4030 en su caja
   con ruido rosa desde el móvil (`test/medicion/RESULTADO.md`): paso alto de
-  170 Hz (protege el cono), +3 dB en 1,4 kHz (valle medido), -8 dB en 4,6 kHz
-  (pico de presencia de 4-5 kHz) y -1,5 dB de margen. Son filtros biquad RBJ
-  (`main/eq.c/.h`) calculados para la frecuencia de muestreo actual. El
-  preset Plano es el sonido de antes.
+  170 Hz (protege el cono), +2 dB en 1,4 kHz (valle medido) y -3 dB en
+  4,6 kHz (suaviza el pico de 4-5 kHz sin quitar agudos; el micro del móvil
+  también infla esa zona). Son filtros biquad RBJ (`main/eq.c/.h`) calculados
+  para la frecuencia de muestreo actual. El preset Plano es el sonido de
+  antes; Altavoz ya no lleva atenuación global.
 - **Sin tarjeta**: pantalla de aviso con botón **Reintentar** (la tarjeta no
   tiene pin de detección; se comprueba montando).
 - **UI táctil 480×320** con tres pestañas: **Sonando**, **Biblioteca** y
